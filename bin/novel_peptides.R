@@ -18,9 +18,10 @@
 #'
 #' Output:
 #'   - {sample_name}.proteomics.novel_peptides.tsv with columns: Sequence, PSM, Intensity,
-#'     rna_detection_status, peptide_status, transcript_id, gene_id,
-#'     n_transcripts, n_high_confidence, fasta_headers
-#'   - {sample_name}.proteomics.all_peptides.bed (optional)
+#'     rna_detection_status, peptide_status, transcript_id, gene_id, best_status,
+#'     n_transcripts, n_high_confidence, fasta_headers, Expectation, Hyperscore,
+#'     Nextscore, SpectralSim (scores from best PSM per peptide; SpectralSim only if MSBooster ran)
+#'   - {sample_name}.proteomics.all_peptides.bed
 #'     
 #' Usage:
 #'   Rscript novel_peptide.R --ms_search_software fragpipe --sample_name A549 --acquisition_type DIA --outdir results
@@ -426,6 +427,24 @@ out = status %>%
 # =============================================================================
 # Write novel peptide summary and output 
 # =============================================================================
+
+# Scores from the best PSM per peptide (lowest Expectation, then highest Hyperscore) in FragPipe psm.tsv
+# I/L are indistinguishable by mass, so match on a key with I replaced by L
+psm_files = list.files(fragpipe_base, pattern = "^psm\\.tsv$", recursive = TRUE, full.names = TRUE)
+psm_scores = bind_rows(lapply(psm_files, function(f)
+  read_tsv(f, show_col_types = FALSE,
+           col_select = any_of(c("Peptide", "Expectation", "Hyperscore", "Nextscore", "SpectralSim"))))) %>%
+  mutate(il_key = str_replace_all(Peptide, "I", "L")) %>%
+  group_by(il_key) %>%
+  arrange(Expectation, desc(Hyperscore), .by_group = TRUE) %>%
+  slice(1) %>%
+  ungroup() %>%
+  select(il_key, Expectation, Hyperscore, Nextscore, any_of("SpectralSim"))
+
+out = out %>%
+  mutate(il_key = str_replace_all(Sequence, "I", "L")) %>%
+  left_join(psm_scores, by = "il_key") %>%
+  select(-il_key)
 
 # Write output
 outfile = file.path(opt$outdir, paste0(opt$sample_name, ".proteomics.novel_peptides.tsv"))
