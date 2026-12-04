@@ -22,6 +22,7 @@ include { paramsSummaryMultiqc           } from '../subworkflows/nf-core/utils_n
 include { softwareVersionsToYAML         } from '../subworkflows/nf-core/utils_nfcore_pipeline'
 include { logColours                     } from '../subworkflows/nf-core/utils_nfcore_pipeline'
 include { methodsDescriptionText         } from '../subworkflows/local/utils_nfcore_lrp2_pipeline'
+include { resolveReferenceFile           } from '../subworkflows/local/utils_reference_download'
 
 /*
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -139,9 +140,13 @@ workflow LRP2 {
     //
     // Handle GTF and FASTA decompression ONLY if RNA samples are present AND not in multisample-only mode
     //
-    def gtf_file = !is_multisample_only && params.gtf ? file(params.gtf) : null
+    // Note: Remote GENCODE references are downloaded up front by resolveReferenceFile(), 
+    //with retries/backoff/resume and verification, and cached in --reference_cache_dir for later runs.
+    def gtf_file = !is_multisample_only && params.gtf ? resolveReferenceFile(params.gtf) : null
     def is_gtf_gzipped = gtf_file && gtf_file.name.endsWith('.gz')
-    def fasta_file = !is_multisample_only && params.fasta ? file(params.fasta) : null
+    def fasta_file = !is_multisample_only && params.fasta ?
+        (has_rna_samples_sync ? resolveReferenceFile(params.fasta) : file(params.fasta)) :
+        null
     def is_fasta_gzipped = fasta_file && fasta_file.name.endsWith('.gz')
 
     // Only process GTF and FASTA files if not in multisample-only mode and RNA samples are present
@@ -473,7 +478,7 @@ workflow LRP2 {
         //
         // Decompress GENCODE protein FASTA if provided and gzipped (only when protein samples exist)
         //
-        def gencode_protein_fasta_file = gencode_protein_fasta_path ? file(gencode_protein_fasta_path) : null
+        def gencode_protein_fasta_file = gencode_protein_fasta_path ? resolveReferenceFile(gencode_protein_fasta_path) : null
         def is_gencode_protein_fasta_gzipped = gencode_protein_fasta_file && gencode_protein_fasta_file.name.endsWith('.gz')
 
         if (is_gencode_protein_fasta_gzipped && gencode_protein_fasta_file) {
@@ -531,7 +536,7 @@ workflow LRP2 {
 
         // Resolve GENCODE annotation GTF for novel peptides BED mapping
         // Use the already-decompressed ch_gtf if available, otherwise resolve from params
-        def gtf_for_novel = params.gtf ? file(params.gtf) : null
+        def gtf_for_novel = gtf_file ?: (params.gtf ? resolveReferenceFile(params.gtf) : null)
         ch_gtf_for_novel = gtf_for_novel
             ? channel.value(gtf_for_novel)
             : channel.value(file('NO_FILE'))

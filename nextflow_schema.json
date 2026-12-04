@@ -59,6 +59,29 @@
                     "fa_icon": "fas fa-book",
                     "help_text": "Use this parameter to specify a GENCODE reference by ID, which builds the full paths for the reference FASTA, GTF, and protein FASTA, e.g. `--genome GRCh38.p14.v50`. Available IDs are defined in `conf/gencode_references.config`. Defaults to `GRCh38.p14.v50` if not specified. For custom references, please contact us."
                 },
+                "reference_cache_dir": {
+                    "type": "string",
+                    "format": "directory-path",
+                    "description": "Directory where downloaded reference files (e.g. GENCODE) are cached and reused by later runs. Defaults to `<workDir>/reference_cache`.",
+                    "help_text": "Remote references such as the GENCODE files for --genome are downloaded once by the pipeline (with retries, resume and integrity checks) and stored here, mirroring the URL layout (e.g. `ftp.ebi.ac.uk/pub/databases/gencode/Gencode_human/release_50/...`). Later runs that point to the same directory reuse the verified files and need no network access. Set this to a shared lab directory in your config so references are downloaded only once.",
+                    "fa_icon": "fas fa-folder-open"
+                },
+                "reference_download_attempts": {
+                    "type": "integer",
+                    "default": 8,
+                    "minimum": 1,
+                    "description": "Number of attempts to download each remote reference file before the pipeline fails.",
+                    "fa_icon": "fas fa-redo",
+                    "hidden": true
+                },
+                "reference_download_retry_delay": {
+                    "type": "integer",
+                    "default": 30,
+                    "minimum": 1,
+                    "description": "Seconds to wait after the first failed reference download attempt; the wait doubles on each retry, up to 10 minutes.",
+                    "fa_icon": "fas fa-clock",
+                    "hidden": true
+                },
                 "local_reference_gtf": {
                     "type": "string",
                     "format": "file-path",
