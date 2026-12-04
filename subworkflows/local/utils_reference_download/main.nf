@@ -43,7 +43,7 @@ def resolveReferenceFile(location) {
         def problem = verifyReferenceFile(target, target.name, fetchExpectedMd5(location_str, target.name))
         if (problem == null) {
             writeVerifiedMarker(target, marker)
-            log.info "Using existing reference after verification: ${target}-"
+            log.info "Using existing reference after verification: ${target}"
             return target
         }
         log.warn "Existing reference ${target} failed verification (${problem}) so downloading it again."
@@ -112,16 +112,15 @@ def downloadReferenceWithRetry(url, target) {
         "    ${url}\n" +
         "  Last error: ${last_error}\n" +
         "  \n" +
-        "  If this persists, the GENCODE server may be down temporarily, in which case you should attempt to\n" + 
-        "  re-run later with -resume. Alternatively, the machine you are running your driver script from\n" + 
-        "  (i.e. launching `nextflow run` command) may have no outbound internet access, which can occur on interactive\n" + 
-        "  /compute nodes). If this may apply in your case, it is recommended that you download the references\n" + 
-        " in advance of running the pipeline and provide them as custom references via the --local_reference_gtf,\n" + 
-        " --local_reference_fasta, and (if protein samples included) --S5_custom_protein_fasta parameters.\n" + 
-        " See the README for details.\n" +
+        "  If this persists, the GENCODE server may be temporarily down, in which case re-run later\n" +
+        "  with -resume. Alternatively, the machine you are launching `nextflow run` from may have no\n" +
+        "  outbound internet access (this can happen on interactive/compute nodes). In that case, download\n" +
+        "  the references in advance and provide them as custom references via --local_reference_gtf,\n" +
+        "  --local_reference_fasta and (if protein samples are included) --S5_custom_protein_fasta.\n" +
+        "  See the README for details.\n" +
         "  Note that verified downloads are cached in: ${cache_root}\n" +
         "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~")
-}; partial\ndownloads resume), or
+}
 
 //
 // One HTTP GET into `part`, resuming from its current size when possible.
