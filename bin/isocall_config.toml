@@ -1,19 +1,19 @@
 ###########################################################################
-# LRP2 Default Configuration File for isocall call- Updated August 14,2026
+# LRP2 Default Configuration File for isocall call (isocall v1.4.0) - Updated December 11, 2026
 ###########################################################################
+# Exact configuration for the `default` preset of isocall call.
+# Equivalent to `--config default` (or omitting `--config` entirely).
+
 
 # Controls read support thresholds and downsampling behavior.
 [sampling]
 # Minimum reads required to consider an isoform.
-# Increase for higher confidence calls, decrease for detecting low-abundance isoforms.
 min_reads_per_isoform = 3
 
 # Sample bundles until they account for at least this fraction of reads for a gene.
-# Higher values provide more thorough analysis but also increase runtime.
-min_read_fraction = 1
+min_read_fraction = 0.99
 
 # Upper bound on bundles retained per gene after read-fraction sampling.
-# Increase for more thorough analysis, decrease for faster runtime.
 max_bundles_per_gene = 10000
 
 
@@ -21,7 +21,7 @@ max_bundles_per_gene = 10000
 # priming during reverse transcription (A-rich downstream sequences).
 [internal_priming_filter]
 # Enable or disable this filter.
-enabled = false
+enabled = true
 
 # Size of the downstream window to analyze for A-content (in bp).
 window = 20
@@ -37,26 +37,46 @@ run_length = 6
 # Flagged isoforms within this distance of a known TTS are kept.
 rescue_distance = 25
 
+
 # Removes low-abundance novel transcripts that are similar to higher-abundance
 # transcripts based on their relative abundance, reducing redundant and
 # potentially artifactual calls.
 [relative_abundance_filter]
 # Enable or disable this filter.
-enabled = false
+enabled = true
 
 # Maximum distance between transcripts to consider them for comparison.
 max_distance = 20
 
 # Base for the distance-dependent threshold: a novel is filtered when its
 # relative abundance (vs a similar higher-abundance isoform) is <= abundance_base^((distance-1)/5).
-# Lower values are more stringent (filter more aggressively).
 abundance_base = 0.1
+
+
+# Removes novel isoforms carrying a junction that looks like a reverse
+# transcriptase template switch.
+[rt_switching_filter]
+# Enable or disable this filter.
+enabled = true
+
+# Shortest match that flags a junction (in bp); a match of exactly this length
+# must be perfect.
+min_length = 7
+
+# Edits allowed per base of match beyond min_length: a match of L bases may
+# carry floor(offset_mismatch_rate * (L - min_length)) mismatches and indels.
+offset_mismatch_rate = 0.35
+
+# Largest offset between the donor and acceptor windows searched (in bp).
+max_shift = 2
+
+# Allow one single-base indel within a match.
+allow_indel = true
 
 
 # Controls gap-based clustering for single-exon isoform calling.
 [mono_exonic_caller]
 # Maximum gap (bp) between adjacent 3′ ends within one cluster.
-# Reads whose 3′ ends are further apart than this are split into separate candidates.
 max_3p_gap = 20
 
 # Minimum total read count for a cluster to be reported as a candidate.
@@ -70,8 +90,11 @@ five_prime_trim_fraction = 0.05
 # Multi-exon isoform end calling.
 [multi_exonic_caller]
 # Extend known isoform ends when reads support longer ends.
-# Leave false to keep annotated known isoform ends.
-extend_known_ends = true
+extend_known_ends = false
 
 # Ignore this fraction of the most extreme read-supported ends on each side.
-terminal_trim_fraction = 0.05
+terminal_trim_fraction = 0.10
+
+
+# Contained chain calling is off by default: the `[contained_caller]` section
+# is absent from this preset. Add it (or use the `yolo` preset) to turn it on.
